@@ -1,4 +1,6 @@
 .venv/
 .ipynb_checkpoints/
 __pycache__/
-./main.py # jupytext
+
+# For jupytext
+main.py
