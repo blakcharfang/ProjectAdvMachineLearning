@@ -1,5 +1,6 @@
 import anywidget, traitlets
 import chess, chess.svg
+import random
 from chess.variant import AtomicBoard
 from ai.abstract_ai import AbstractAI
 
