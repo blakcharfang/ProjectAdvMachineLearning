@@ -2,7 +2,10 @@ from typing import Tuple
 import gym
 import gym_chess
 
-ENV = gym.make("ChessAlphaZero-v0")
+_ENV = gym.make("ChessAlphaZero-v0")
+_OBSERVATION_SPACE_SHAPE = _ENV.observation_space.action_space
+_ACTION_SPACE = _ENV.action_space
+_ENV.close()
 
 def get_env_observation_space_shape() -> Tuple[int, int, int]:
     """
@@ -26,7 +29,7 @@ def get_env_observation_space_shape() -> Tuple[int, int, int]:
     shape: Tuple[int, int, int] = (8, 8, 119)
         The shape of the chess observation space
     """
-    return ENV.observation_space.action_space
+    return _OBSERVATION_SPACE_SHAPE
 
 def get_env_action_space() -> int:
     """
@@ -46,4 +49,4 @@ def get_env_action_space() -> int:
     action_space: int = 4672
         The chess action space as number
     """
-    return ENV.action_space
+    return _ACTION_SPACE
