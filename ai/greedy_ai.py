@@ -1,7 +1,7 @@
 """
 This file's purpose it to test the widget, it WILL be removed
 """
-from ai.abstract_ai import AbstractAI
+from model.abstract_model import AbstractModel
 import chess
 import random
 

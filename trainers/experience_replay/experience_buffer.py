@@ -1,4 +1,4 @@
-from experience import Experience
+from trainers.experience_replay.experience import Experience
 from random import choices
 
 class ExperienceBuffer:
@@ -35,7 +35,7 @@ class ExperienceBuffer:
         -------
         """
         if self.nbr_experience >= self.max_size:
-            self.buffer.remove(self.buffer[0])
+            self.buffer.pop(0)
         else:
             self.nbr_experience += 1
         self.buffer.append(experience)
