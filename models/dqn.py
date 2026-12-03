@@ -16,7 +16,7 @@ class DQN(AbstractModel):
         input_dim: Tuple[int, int, int] = get_env_observation_space_shape(),
         output_dim: int = get_env_action_space(),
         n_resblocks: int = 4,
-        hidden_channels: int = 64,
+        hidden_channels: int = 16,
     ) -> None:
         """
         Defines the architecture of the model: 
@@ -25,7 +25,7 @@ class DQN(AbstractModel):
         Parameters
         ----------
         input_dim: Tuple[int, int, int]
-            The input dimension, a chessboard observation space shape (8, 8, 119) by default
+            The input dimension, a chessboard observation space shape (8, 8, 21) by default
         output_dim: int
             The output dimension, a chessboard action space (4672) by default
         n_resblocks: int

@@ -3,7 +3,7 @@ import gym
 import gym_chess
 import torch
 
-_ENV = gym.make("ChessAlphaZero-v0")
+_ENV = gym.make("ChessAlphaZero-Markov")
 _ENV.reset()
 
 def get_env_observation_space_shape() -> Tuple[int, int, int]:
@@ -23,7 +23,8 @@ def get_env_observation_space_shape() -> Tuple[int, int, int]:
             - P2 castling:      2
             - No-progress count:1 (50 moves draw rule)
 
-    This encoding is from the AlphaZero paper: https://arxiv.org/pdf/1712.01815v1
+    This encoding format is from the AlphaZero paper: https://arxiv.org/pdf/1712.01815v1
+    If the environment is 'ChessAlphaZero-Markov', then k = 1
 
     Returns
     -------
