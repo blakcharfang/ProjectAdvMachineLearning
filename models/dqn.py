@@ -7,7 +7,7 @@ from models.utils.res_block import ResBlock
 from models.abstract_model import AbstractModel
 from utils.environment import get_env_action_space, get_env_observation_space_shape
 
-class DQN(nn.Module, AbstractModel):
+class DQN(AbstractModel):
     """
     Deep Q-Network for atomic chess
     """
@@ -71,39 +71,5 @@ class DQN(nn.Module, AbstractModel):
         x = self.stem(x)
         x = self.blocks(x)
         x = self.head(x)
-        return x
+        return x       
 
-    def predict(self, x: torch.Tensor):
-        """
-        Gives the best moves' indexes using the model's network.
-
-        Parameters
-        ----------
-        x: torch.Tensor 
-            The input tensor
-
-        Returns
-        -------
-        y: torch.LongTensor 
-            Indexes of the best moves
-        """
-        y = self(x)
-        y = torch.softmax(y)
-        return torch.argmax(y)
-
-    def get_move(self, board: chess.variant.AtomicBoard):
-        """
-        Gives the move to play on a given board using the model.
-
-        Parameters
-        ----------
-        board: chess.variant.AtomicBoard
-            The current state in an atomic chess position format
-
-        Returns 
-        -------
-        move: chess.Move
-            The move to play
-        """
-        pass # TODO
-        

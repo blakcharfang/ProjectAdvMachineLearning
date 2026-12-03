@@ -1,21 +1,22 @@
 from typing import Tuple
 import gym
 import gym_chess
+import torch
 
 _ENV = gym.make("ChessAlphaZero-v0")
-_OBSERVATION_SPACE_SHAPE = _ENV.observation_space.action_space
-_ACTION_SPACE = _ENV.action_space
-_ENV.close()
+_ENV.reset()
 
 def get_env_observation_space_shape() -> Tuple[int, int, int]:
     """
     Gets the shape of the chess observation space, used as input for a model.
-    The shape is (8, 8, 119): 
+    The shape is (8, 8, k * 14 + 7): 
         - (8, 8) for the 64 squares of the board
-        - 119 for:
-            - P1 pieces:        6 (king, queen, rook, bishop, knight, pawn) -> binary encoding
-            - P2 pieces:        6 (same logic)
-            - Repetitions:      2
+        - k * 14 + 7 for:
+            - k previous positions times
+                - P1 pieces:        6 (king, queen, rook, bishop, knight, pawn) -> binary encoding
+                - P2 pieces:        6 (same logic)
+                - Repetitions:      2
+
             - Color:            1
             - Total move count: 1
             - P1 castling:      2 (each side)
@@ -26,10 +27,10 @@ def get_env_observation_space_shape() -> Tuple[int, int, int]:
 
     Returns
     -------
-    shape: Tuple[int, int, int] = (8, 8, 119)
+    shape: Tuple[int, int, int] = (8, 8, k * 14 + 7)
         The shape of the chess observation space
     """
-    return _OBSERVATION_SPACE_SHAPE
+    return _ENV.observation_space.shape
 
 def get_env_action_space() -> int:
     """
@@ -49,4 +50,9 @@ def get_env_action_space() -> int:
     action_space: int = 4672
         The chess action space as number
     """
-    return _ACTION_SPACE
+    return _ENV.action_space
+
+def get_legal_mask(env: gym_chess.Chess) -> torch.Tensor:
+    mask = torch.zeros(get_env_action_space(), dtype=torch.bool)
+    mask[env.legal_actions] = True
+    return mask
