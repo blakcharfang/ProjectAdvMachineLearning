@@ -26,26 +26,48 @@ class AbstractModel(nn.Module, ABC):
         y = self(x)
         y = torch.softmax(y)
         return y
-    def get_move(self, observation: np.ndarray) -> chess.Move:
+
+    def get_action(self, observation: np.ndarray, env) -> int:
         """
-        Gives the move to play on a given observation using the model.
+        Computes the action to do based on a given observation using the model.
 
         Parameters
         ----------
         observation: np.ndarray
-            The current state in np.ndarray format with shape (8, 8, 21)
+            The current state in the AlphaZero encoding format
+        env 
+            The current state environment
 
         Returns 
         -------
-        move: chess.Move
-            The move to play
+        best_action: int
+            The action to do according to the model
         """
         x = torch.from_numpy(observation)
         y = self.predict(x)
-        mask = get_legal_mask()
+        mask = get_legal_mask(env)
         y[~mask] = float("-inf")
-        best_moves_numbers = torch.argmax(y)
-        rand_idx = torch.randint(len(best_moves_numbers), (1,))
-        chosen_move_number = best_moves_numbers[rand_idx].item()
-        return decode(chosen_move_number)
+        best_actions = torch.argmax(y)
+        rand_idx = torch.randint(len(best_actions), (1,))
+        best_action = best_actions[rand_idx].item()
+        return best_action
+
+
+    def get_move(self, observation: np.ndarray, env) -> chess.Move:
+        """
+        Computes , using get_action(), the chess move to do based on a given observation using the model.
+
+        Parameters
+        ----------
+        observation: np.ndarray
+            The current state in the AlphaZero encoding format
+        env 
+            The current state environment
+
+        Returns 
+        -------
+        best_move: int
+            The chess move to do according to the model
+        """
+        return decode(self.get_action(observation, env))
  

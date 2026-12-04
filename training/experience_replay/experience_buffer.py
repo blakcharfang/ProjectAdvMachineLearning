@@ -1,3 +1,4 @@
+from typing import List
 from trainers.experience_replay.experience import Experience
 from random import choices
 
@@ -7,7 +8,7 @@ class ExperienceBuffer:
         self.max_size = max_size
         self.nbr_experience = 0
 
-    def get_mini_batch(self, nbr: int) -> list[Experience]:
+    def get_mini_batch(self, nbr: int) -> List[Experience]:
         """
         Gives a mini batch of pasts experiences used for the experience replay.
 
@@ -23,16 +24,14 @@ class ExperienceBuffer:
         """
         return choices(self.buffer, k=nbr)
 
-    def put_experience(self, experience: Experience):
+    def put_experience(self, experience: Experience) -> None:
         """
         Put an experience in the buffer and remove one experience if the buffer has reach his maximum size.
+
         Parameters
         ----------
         experience : Experience
             The experience put in the buffer
-
-        Returns
-        -------
         """
         if self.nbr_experience >= self.max_size:
             self.buffer.pop(0)

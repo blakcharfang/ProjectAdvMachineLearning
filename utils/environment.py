@@ -1,4 +1,4 @@
-from typing import Tuple
+from typing import List, Tuple
 import chess
 import gym
 import gym_chess
@@ -13,7 +13,7 @@ def get_env_observation_space_shape() -> Tuple[int, int, int]:
     The shape is (8, 8, k * 14 + 7): 
         - (8, 8) for the 64 squares of the board
         - k * 14 + 7 for:
-            - k previous positions times
+            - k previous positions, times
                 - P1 pieces:        6 (king, queen, rook, bishop, knight, pawn) -> binary encoding
                 - P2 pieces:        6 (same logic)
                 - Repetitions:      2
@@ -54,9 +54,30 @@ def get_env_action_space() -> int:
     """
     return _ENV.action_space
 
-def get_legal_mask() -> torch.Tensor:
+def get_legal_actions(env) -> List[int]:
     """
-    Computes an atomic chess legal actions mask
+    Gets all the legal actions in the current state (env)
+
+    Parameters
+    ----------
+    env
+        The current state environment
+
+    Returns
+    -------
+    legal_actions: List[int]
+        A list containing all the legal_actions
+    """
+    return env.legal_actions
+
+def get_legal_mask(env) -> torch.Tensor:
+    """
+    Computes an atomic chess legal actions mask in the current state
+
+    Parameters
+    ----------
+    env 
+        The current state environment
 
     Returns
     -------
@@ -65,10 +86,10 @@ def get_legal_mask() -> torch.Tensor:
         indicating for each move wether or not it is legal
     """
     mask = torch.zeros(get_env_action_space(), dtype=torch.bool)
-    mask[_ENV.legal_actions] = True
+    mask[get_legal_actions(env)] = True
     return mask
 
-def decode(move_number: int) -> chess.Move:
+def decode(move_number: int, env) -> chess.Move:
     """
     Translates a move number to its corresponding chess.Move based on the AlphaZero encoding
 
@@ -82,5 +103,5 @@ def decode(move_number: int) -> chess.Move:
     move: chess.Move 
         The chess move corresponding to move_number
     """
-    return _ENV.decode(move_number)
+    return env.decode(move_number)
 
