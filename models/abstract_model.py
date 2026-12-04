@@ -4,9 +4,12 @@ import gym_chess
 import torch
 import torch.nn as nn
 import chess, chess.variant
+import numpy as np
+
+from utils.environment import decode, get_legal_mask
 
 class AbstractModel(nn.Module, ABC):
-    def predict(self, x: torch.Tensor) -> torch.LongTensor:
+    def predict(self, x: torch.Tensor) -> torch.Tensor:
         """
         Gives the best moves' indexes using the model's network.
 
@@ -23,21 +26,26 @@ class AbstractModel(nn.Module, ABC):
         y = self(x)
         y = torch.softmax(y)
         return y
-    def get_move(self, env: gym_chess.Chess) -> chess.Move:
+    def get_move(self, observation: np.ndarray) -> chess.Move:
         """
-        Gives the move to play on a given board using the model.
+        Gives the move to play on a given observation using the model.
 
         Parameters
         ----------
-        board: chess.variant.AtomicBoard
-            The current state in an atomic chess position format
+        observation: np.ndarray
+            The current state in np.ndarray format with shape (8, 8, 21)
 
         Returns 
         -------
         move: chess.Move
             The move to play
         """
-        env.
-        y = self.predict()
-        pass # TODO
+        x = torch.from_numpy(observation)
+        y = self.predict(x)
+        mask = get_legal_mask()
+        y[~mask] = float("-inf")
+        best_moves_numbers = torch.argmax(y)
+        rand_idx = torch.randint(len(best_moves_numbers), (1,))
+        chosen_move_number = best_moves_numbers[rand_idx].item()
+        return decode(chosen_move_number)
  

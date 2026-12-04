@@ -1,4 +1,5 @@
 from typing import Tuple
+import chess
 import gym
 import gym_chess
 import torch
@@ -24,7 +25,7 @@ def get_env_observation_space_shape() -> Tuple[int, int, int]:
             - No-progress count:1 (50 moves draw rule)
 
     This encoding format is from the AlphaZero paper: https://arxiv.org/pdf/1712.01815v1
-    If the environment is 'ChessAlphaZero-Markov', then k = 1
+    If the environment is 'ChessAlphaZero-Markov', then k = 1 (only the current state is taken into account)
 
     Returns
     -------
@@ -53,7 +54,33 @@ def get_env_action_space() -> int:
     """
     return _ENV.action_space
 
-def get_legal_mask(env: gym_chess.Chess) -> torch.Tensor:
+def get_legal_mask() -> torch.Tensor:
+    """
+    Computes an atomic chess legal actions mask
+
+    Returns
+    -------
+    mask: torch.Tensor (4672,)
+        A boolean tensor of length 4672 (for all the possible moves) 
+        indicating for each move wether or not it is legal
+    """
     mask = torch.zeros(get_env_action_space(), dtype=torch.bool)
-    mask[env.legal_actions] = True
+    mask[_ENV.legal_actions] = True
     return mask
+
+def decode(move_number: int) -> chess.Move:
+    """
+    Translates a move number to its corresponding chess.Move based on the AlphaZero encoding
+
+    Parameters
+    ----------
+    move_number: int 
+        The move number
+
+    Returns 
+    -------
+    move: chess.Move 
+        The chess move corresponding to move_number
+    """
+    return _ENV.decode(move_number)
+
