@@ -34,7 +34,7 @@ class DQN(AbstractModel):
             The channels used in hidden layers
         """
         super().__init__()
-        self.input_dim = get_env_observation_space_shape() # (8, 8, 119)
+        self.input_dim = get_env_observation_space_shape() # (8, 8, 21)
         self.output_dim = get_env_action_space() # 4672
         in_channels = self.input_dim[2]
         head_channels = hidden_channels // 2

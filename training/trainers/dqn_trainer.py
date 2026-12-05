@@ -23,13 +23,13 @@ class DQN_Trainer:
         dqn: DQN,
         device: torch.device | str,
         n_episodes: int = 100,
-        experience_buffer_capacity: int = 1_000,
+        experience_buffer_capacity: int = 10_000,
         warmup: int = 100, 
         target_sync: int = 10,
         batch_size: int = 32, 
         gamma: float = 0.9,
         epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 40),
-        lr: float = 0.005,
+        lr: float = 0.001,
         max_plies: int = 300
     ) -> None:
         """
@@ -132,7 +132,7 @@ class DQN_Trainer:
         with torch.no_grad():
             target_q_values = self.compute_target_q_values(next_states, next_masks)
             y = rewards - self.gamma * target_q_values * (~end_flags)
-        q_values = self.dqn(current_states).gather(1, actions[:, None].int()).squeeze(1)
+        q_values = self.dqn(current_states).gather(1, actions[:, None].long()).squeeze(1)
         loss = F.smooth_l1_loss(q_values, y)
         self.optimizer.zero_grad()
         loss.backward()
@@ -178,12 +178,13 @@ class DQN_Trainer:
                 if len(self.experience_buffer) >= self.warmup:
                     loss = self.train_step()
                     losses.append(loss)
-                if ep % self.target_sync == 0:
-                    self.update_tqn()
                 if done:
                     break
 
             self.log(ep, losses, eps, t0)
+
+            if ep % self.target_sync == 0:
+                self.update_tqn()
 
 
     def save_model(self, save_path: str = "dqn.pth") -> None:
