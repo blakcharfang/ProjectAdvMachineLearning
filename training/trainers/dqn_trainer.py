@@ -8,6 +8,7 @@ import gym_chess
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from chess.variant import AtomicBoard
 
 from models.dqn import DQN
 from training.epsilon_decay.linear_epsilon_decay import LinearEpsilonDecay
@@ -154,7 +155,8 @@ class DQN_Trainer:
         self.tqn.to(self.device)
 
         for ep in range(1, self.n_episodes + 1):
-            current_state = env.reset()
+            atomic_board = AtomicBoard()
+            current_state = env.reset(board=atomic_board)
             losses = []
             eps = self.epsilon_decay.update_eps(ep)
 
