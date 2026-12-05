@@ -52,7 +52,7 @@ def get_env_action_space() -> int:
     action_space: int = 4672
         The chess action space as number
     """
-    return _ENV.action_space
+    return _ENV.action_space.n
 
 def get_legal_actions(env) -> List[int]:
     """

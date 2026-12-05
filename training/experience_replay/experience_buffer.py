@@ -4,7 +4,7 @@ from typing import List, Tuple
 import torch
 from random import choices
 
-from training.experience_replay.experience import ExperienceBatch
+from training.experience_replay.experience_batch import ExperienceBatch
 from utils.environment import get_env_action_space, get_env_observation_space_shape
 from utils.scaling import scale_batch
 
@@ -21,10 +21,10 @@ class ExperienceBuffer:
         self.capacity = capacity
         _, n_width, n_features = get_env_observation_space_shape() # (8, 8, 21)
         n_action_space = get_env_action_space() # 4672
-        self.current_states = np.zeros((self.capacity, n_width, n_width, n_features), dtype=np.uint8)
-        self.actions = np.zeros(self.capacity, dtype=np.uint8)
+        self.current_states = np.zeros((self.capacity, n_width, n_width, n_features), dtype=np.uint16)
+        self.actions = np.zeros(self.capacity, dtype=np.uint16)
         self.rewards = np.zeros(self.capacity, dtype=np.float32)
-        self.next_states = np.zeros((self.capacity, n_width, n_width, n_features), dtype=np.uint8)
+        self.next_states = np.zeros((self.capacity, n_width, n_width, n_features), dtype=np.uint16)
         self.end_flags = np.zeros(self.capacity, dtype=bool)
         self.next_masks = np.zeros((self.capacity, n_action_space), dtype=bool)
         self.length = 0

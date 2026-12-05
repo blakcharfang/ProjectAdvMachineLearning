@@ -23,8 +23,10 @@ class AbstractModel(nn.Module, ABC):
         y: torch.LongTensor 
             The moves' scores predicted by the model
         """
+        if len(x.shape) == 3: # out of batch observation
+            x = x.unsqueeze(0)
         y = self(x)
-        y = torch.softmax(y)
+        y = torch.softmax(y, dim=1)
         return y
 
     def get_action(self, current_state: np.ndarray, env) -> int:
@@ -45,10 +47,8 @@ class AbstractModel(nn.Module, ABC):
         """
         x = torch.from_numpy(current_state)
         mask = get_legal_mask(env)
-        actions = self.predict(x).masked_fill(mask, -1e9)
-        best_actions = torch.argmax(actions)
-        rand_idx = torch.randint(len(best_actions), (1,))
-        best_action = best_actions[rand_idx].item()
+        actions = self.predict(x).masked_fill(~mask, -1e9)
+        best_action = torch.argmax(actions).item()
         return best_action
 
 

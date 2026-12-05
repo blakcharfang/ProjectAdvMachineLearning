@@ -3,7 +3,7 @@ class LinearEpsilonDecay:
         self, 
         eps_start: float,
         eps_end: float,
-        eps_rate: int
+        eps_decay_rate: int
     ) -> None:
         self.eps_start = eps_start
         self.eps_end = eps_end
