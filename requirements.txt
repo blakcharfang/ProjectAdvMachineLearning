@@ -17,7 +17,7 @@ frozenlist==1.8.0
 fsspec==2026.9.0
 future==1.0.0
 gym==0.17.3
-gym-chess @ git+https://github.com/Yayel4289/gym-chess.git@d898dc82d633b0a86fbd09991c47b2c88762c934
+gym-chess @ git+https://github.com/Yayel4289/gym-chess.git@0ae7f66a6eff8004c267757964f0e8bc65dc1dcd
 idna==3.20
 ipykernel==7.4.0
 ipython==9.19.1

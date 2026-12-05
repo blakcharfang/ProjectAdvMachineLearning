@@ -20,6 +20,6 @@ class ExperienceBatch(NamedTuple):
 
     def scale(self) -> ExperienceBatch:
         return self._replace(
-            current_state=scale_batch(current_states),
-            next_states=scale_batch(next_states)
+            current_states=scale_batch(self.current_states),
+            next_states=scale_batch(self.next_states)
         )

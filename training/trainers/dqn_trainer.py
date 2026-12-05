@@ -1,6 +1,7 @@
 import copy
 import random
 import time
+from typing import List
 import numpy as np
 import gym
 import gym_chess 
@@ -13,7 +14,7 @@ from training.epsilon_decay.linear_epsilon_decay import LinearEpsilonDecay
 from training.experience_replay.experience_batch import ExperienceBatch
 from training.experience_replay.experience_buffer import ExperienceBuffer
 from training.experience_replay import *
-from utils.environment import get_legal_actions, get_legal_mask
+from utils.environment import get_env_action_space, get_legal_actions, get_legal_mask
 
 class DQN_Trainer:
     
@@ -21,13 +22,13 @@ class DQN_Trainer:
         self, 
         dqn: DQN,
         device: torch.device | str,
-        n_episodes: int = 20_000,
-        experience_buffer_capacity: int = 30_000,
-        warmup: int = 2_000, 
-        target_sync: int = 2_000,
-        batch_size: int = 64, 
+        n_episodes: int = 100,
+        experience_buffer_capacity: int = 1_000,
+        warmup: int = 100, 
+        target_sync: int = 10,
+        batch_size: int = 32, 
         gamma: float = 0.9,
-        epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 5_000),
+        epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 40),
         lr: float = 0.005,
         max_plies: int = 300
     ) -> None:
@@ -98,7 +99,7 @@ class DQN_Trainer:
         """Updates the Target Q-Network"""
         self.tqn.load_state_dict(self.dqn.state_dict())
 
-    def compute_target_q_values(self, next_states: torch.Tensor, next_mask: torch.BoolTensor) -> torch.Tensor:
+    def compute_target_q_values(self, next_states: torch.Tensor, next_masks: torch.BoolTensor) -> torch.Tensor:
         """
         Computes the target q-values from the batch's current_states
 
@@ -115,7 +116,7 @@ class DQN_Trainer:
             The target q-values
         """
 
-        target_q_values = self.tqn(current_states).masked_fill(~next_masks, -1e9).max(dim=1).values
+        target_q_values = self.tqn(next_states).masked_fill(~next_masks, -1e9).max(dim=1).values
         return target_q_values
 
     def train_step(self) -> float:
@@ -131,7 +132,7 @@ class DQN_Trainer:
         with torch.no_grad():
             target_q_values = self.compute_target_q_values(next_states, next_masks)
             y = rewards - self.gamma * target_q_values * (~end_flags)
-        q_values = self.dqn(current_states).gather(1, actions[:, None]).squeeze(1)
+        q_values = self.dqn(current_states).gather(1, actions[:, None].int()).squeeze(1)
         loss = F.smooth_l1_loss(q_values, y)
         self.optimizer.zero_grad()
         loss.backward()
@@ -139,15 +140,14 @@ class DQN_Trainer:
         self.optimizer.step()
         return loss.item()
 
-    def train(self, save_path: str = "dqn.pth") -> None:
-        """
-        Trains the model using self-play and save it
+    def log(self, ep: int, losses: List[float], eps: float, t0: float) -> None:
+        """Logger"""
+        ml = np.mean(losses) if losses else float("nan")
+        print(f"ep {ep} eps {eps:.2f} loss {ml:.4f} "
+              f"buffer {len(self.experience_buffer)} t {time.time() - t0:.0f}s", flush=True)
 
-        Parameters
-        ----------
-        save_path: str 
-            The path where the model will be saved
-        """
+    def train(self, save_path: str = "dqn.pth") -> None:
+        """Trains the model using self-play"""
         env = gym.make("ChessAlphaZeroMarkov-v0")
         t0 = time.time()
         self.dqn.to(self.device)
@@ -156,35 +156,44 @@ class DQN_Trainer:
         for ep in range(1, self.n_episodes + 1):
             current_state = env.reset()
             losses = []
+            eps = self.epsilon_decay.update_eps(ep)
 
             for ply in range(self.max_plies):
                 white_to_move = env.unwrapped._board.turn
 
-                eps = self.epsilon_decay.update_eps(ep)
                 action = self.select_action(current_state, eps, env)
 
                 next_state, raw_reward, done, _ = env.step(action)
-                next_mask = get_legal_mask(env).numpy()
                 reward = raw_reward if white_to_move else -raw_reward
 
                 truncated = (not done) and (ply == self.max_plies - 1)
                 if truncated:
                     done, reward = True, 0.0 # draw 
 
+                next_mask = get_legal_mask(env).numpy() if not done else\
+                            np.zeros(get_env_action_space(), dtype=bool)
                 self.experience_buffer.add(current_state, action, reward, next_state, done, next_mask)
                 current_state = next_state
 
                 if len(self.experience_buffer) >= self.warmup:
-                    loss = train_step()
+                    loss = self.train_step()
                     losses.append(loss)
                 if ep % self.target_sync == 0:
                     self.update_tqn()
                 if done:
                     break
 
-            if ep % 50 == 0:
-                ml = np.mean(losses) if losses else float("nan")
-                print(f"ep {ep} step {step} eps {eps:.2f} loss {ml:.4f} "
-                      f"buffer {len(self.experience_buffer)} t {time.time() - t0:.0f}s", flush=True)
+            self.log(ep, losses, eps, t0)
 
+
+    def save_model(self, save_path: str = "dqn.pth") -> None:
+        """
+        Saves the model at the desired path
+
+        Parameters
+        ----------
+        save_path: str 
+            The path where the model will be saved
+        """
         torch.save(self.dqn.state_dict(), save_path)
+

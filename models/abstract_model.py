@@ -9,6 +9,11 @@ import numpy as np
 from utils.environment import decode, get_legal_mask
 
 class AbstractModel(nn.Module, ABC):
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        self._eval_env = None
+        super().__init__(*args, **kwargs)
+    
     def predict(self, x: torch.Tensor) -> torch.Tensor:
         """
         Gives the best moves' indexes using the model's network.
@@ -51,22 +56,27 @@ class AbstractModel(nn.Module, ABC):
         best_action = torch.argmax(actions).item()
         return best_action
 
+    def eval(self) -> Self:
+        self._eval_env = gym.make("ChessAlphaZeroMarkov-v0")
+        return super().eval()
 
-    def get_move(self, current_state: np.ndarray, env) -> chess.Move:
+    def get_move(self, board: chess.variant.AtomicBoard) -> chess.Move:
         """
         Computes , using get_action(), the chess move to do based on the current state using the model.
 
         Parameters
         ----------
-        current_state: np.ndarray
-            The current state in the AlphaZero encoding format
-        env 
-            The current state environment
+        board: chess.variant.AtomicBoard
+            The current position
 
         Returns 
         -------
         best_move: int
             The chess move to do according to the model
         """
-        return decode(self.get_action(current_state, env))
+        if self._eval_env is None:
+            raise RuntimeError(f"The model {self._get_name()} is not in eval mode.")
+        current_state = self._eval_env.reset(board=board)
+        return decode(self.get_action(current_state, self._eval_env), self._eval_env)
+
  
