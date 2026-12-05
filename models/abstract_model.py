@@ -27,13 +27,13 @@ class AbstractModel(nn.Module, ABC):
         y = torch.softmax(y)
         return y
 
-    def get_action(self, observation: np.ndarray, env) -> int:
+    def get_action(self, current_state: np.ndarray, env) -> int:
         """
-        Computes the action to do based on a given observation using the model.
+        Computes the action to do based on a given the current state using the model.
 
         Parameters
         ----------
-        observation: np.ndarray
+        current_state: np.ndarray
             The current state in the AlphaZero encoding format
         env 
             The current state environment
@@ -43,23 +43,22 @@ class AbstractModel(nn.Module, ABC):
         best_action: int
             The action to do according to the model
         """
-        x = torch.from_numpy(observation)
-        y = self.predict(x)
+        x = torch.from_numpy(current_state)
         mask = get_legal_mask(env)
-        y[~mask] = float("-inf")
-        best_actions = torch.argmax(y)
+        actions = self.predict(x).masked_fill(mask, -1e9)
+        best_actions = torch.argmax(actions)
         rand_idx = torch.randint(len(best_actions), (1,))
         best_action = best_actions[rand_idx].item()
         return best_action
 
 
-    def get_move(self, observation: np.ndarray, env) -> chess.Move:
+    def get_move(self, current_state: np.ndarray, env) -> chess.Move:
         """
-        Computes , using get_action(), the chess move to do based on a given observation using the model.
+        Computes , using get_action(), the chess move to do based on the current state using the model.
 
         Parameters
         ----------
-        observation: np.ndarray
+        current_state: np.ndarray
             The current state in the AlphaZero encoding format
         env 
             The current state environment
@@ -69,5 +68,5 @@ class AbstractModel(nn.Module, ABC):
         best_move: int
             The chess move to do according to the model
         """
-        return decode(self.get_action(observation, env))
+        return decode(self.get_action(current_state, env))
  
