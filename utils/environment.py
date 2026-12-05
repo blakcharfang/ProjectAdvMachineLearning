@@ -4,7 +4,7 @@ import gym
 import gym_chess
 import torch
 
-_ENV = gym.make("ChessAlphaZero-Markov")
+_ENV = gym.make("ChessAlphaZeroMarkov-v0")
 _ENV.reset()
 
 def get_env_observation_space_shape() -> Tuple[int, int, int]:

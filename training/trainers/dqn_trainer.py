@@ -139,7 +139,7 @@ class DQN_Trainer:
 
     def train(self) -> None:
         """Trains the model using self-play"""
-        env = gym.make("ChessAlphaZero-Markov")
+        env = gym.make("ChessAlphaZeroMarkov-v0")
         t0 = time.time()
         self.dqn.to(device)
         self.tqn.to(device)

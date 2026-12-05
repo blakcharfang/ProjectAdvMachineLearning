@@ -1,7 +1,7 @@
 """
 This file's purpose it to test the widget, it WILL be removed
 """
-from model.abstract_model import AbstractModel
+from models.abstract_model import AbstractModel
 import chess
 import random
 
@@ -24,6 +24,6 @@ def greedy_ai(board):
             best, best_score = m, score
     return best
 
-class GreedyAI(AbstractAI):
+class GreedyAI(AbstractModel):
     def get_move(self, board: AtomicBoard):
         return greedy_ai(board)
