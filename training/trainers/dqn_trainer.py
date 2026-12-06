@@ -23,15 +23,15 @@ class DQN_Trainer:
         self, 
         dqn: DQN,
         device: torch.device | str,
-        n_episodes: int = 100,
-        experience_buffer_capacity: int = 10_000,
-        warmup: int = 100, 
-        target_sync: int = 10,
-        batch_size: int = 32, 
+        n_episodes: int = 1_000,
+        experience_buffer_capacity: int = 20_000,
+        warmup: int = 1_000, 
+        target_sync: int = 50,
+        batch_size: int = 64, 
         gamma: float = 0.9,
-        epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 40),
-        lr: float = 0.001,
-        max_plies: int = 300
+        epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 600),
+        lr: float = 0.0005,
+        max_plies: int = 300    
     ) -> None:
         """
         DQN_Trainer constructor
