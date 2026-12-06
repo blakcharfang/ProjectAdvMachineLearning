@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import Any
 import gym
 import gym_chess
 import torch

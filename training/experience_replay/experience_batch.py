@@ -1,4 +1,4 @@
-from typing import NamedTuple
+from typing import NamedTuple, Self
 
 import torch
 
@@ -13,12 +13,12 @@ class ExperienceBatch(NamedTuple):
     end_flags: torch.BoolTensor
     next_masks: torch.BoolTensor
 
-    def to(self, device: torch.device | str) -> ExperienceBatch:
+    def to(self, device: torch.device | str) -> Self:
         return ExperienceBatch(
             *(tensor.to(device) for tensor in self)
         )
 
-    def scale(self) -> ExperienceBatch:
+    def scale(self) -> Self:
         return self._replace(
             current_states=scale_batch(self.current_states),
             next_states=scale_batch(self.next_states)
