@@ -10,4 +10,4 @@ _SCALE[n_features - 1] = 100 # no-progress counter
 SCALE = torch.tensor(_SCALE).view(1, 1, 1, n_features)
 
 def scale_batch(batch: torch.Tensor) -> torch.Tensor:
-    return batch / SCALE
+    return batch / SCALE.to(batch.device)
