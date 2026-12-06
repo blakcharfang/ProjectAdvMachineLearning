@@ -141,13 +141,13 @@ class DQN_Trainer:
         self.optimizer.step()
         return loss.item()
 
-    def log(self, ep: int, losses: List[float], eps: float, t0: float) -> None:
+    def log(self, ep: int, plies: int, losses: List[float], eps: float, t0: float) -> None:
         """Logger"""
         ml = np.mean(losses) if losses else float("nan")
-        print(f"ep {ep} eps {eps:.2f} loss {ml:.4f} "
-              f"buffer {len(self.experience_buffer)} t {time.time() - t0:.0f}s", flush=True)
+        print(f"ep {ep}: {plies} plies, eps {eps:.2f}, loss {ml:.4f}, "
+              f"buffer {len(self.experience_buffer)}, t {time.time() - t0:.0f}s", flush=True)
 
-    def train(self, save_path: str = "dqn.pth") -> None:
+    def train(self) -> None:
         """Trains the model using self-play"""
         env = gym.make(ENV_NAME)
         t0 = time.time()
@@ -183,7 +183,7 @@ class DQN_Trainer:
                 if done:
                     break
 
-            self.log(ep, losses, eps, t0)
+            self.log(ep, ply, losses, eps, t0)
 
             if ep % self.target_sync == 0:
                 self.update_tqn()
