@@ -6,7 +6,7 @@ import torch.nn as nn
 import chess, chess.variant
 import numpy as np
 
-from utils.environment import decode, get_legal_mask
+from utils.environment import ENV_NAME, decode, get_legal_mask
 
 class AbstractModel(nn.Module, ABC):
 
@@ -57,7 +57,7 @@ class AbstractModel(nn.Module, ABC):
         return best_action
 
     def eval(self) -> Self:
-        self._eval_env = gym.make("ChessAlphaZeroMarkov-v0")
+        self._eval_env = gym.make(ENV_NAME)
         return super().eval()
 
     def get_move(self, board: chess.variant.AtomicBoard) -> chess.Move:

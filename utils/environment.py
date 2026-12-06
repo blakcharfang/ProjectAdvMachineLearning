@@ -1,11 +1,12 @@
 from typing import List, Tuple
-import chess
+import chess, chess.variant
 import gym
 import gym_chess
 import torch
 
-_ENV = gym.make("ChessAlphaZeroMarkov-v0")
-_ENV.reset()
+ENV_NAME = "ChessAlphaZeroMarkov-v0"
+_ENV = gym.make(ENV_NAME)
+_ENV.reset(board=chess.variant.AtomicBoard())
 
 def get_env_observation_space_shape() -> Tuple[int, int, int]:
     """

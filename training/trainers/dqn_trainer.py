@@ -15,7 +15,7 @@ from training.epsilon_decay.linear_epsilon_decay import LinearEpsilonDecay
 from training.experience_replay.experience_batch import ExperienceBatch
 from training.experience_replay.experience_buffer import ExperienceBuffer
 from training.experience_replay import *
-from utils.environment import get_env_action_space, get_legal_actions, get_legal_mask
+from utils.environment import ENV_NAME, get_env_action_space, get_legal_actions, get_legal_mask
 
 class DQN_Trainer:
     
@@ -149,7 +149,7 @@ class DQN_Trainer:
 
     def train(self, save_path: str = "dqn.pth") -> None:
         """Trains the model using self-play"""
-        env = gym.make("ChessAlphaZeroMarkov-v0")
+        env = gym.make(ENV_NAME)
         t0 = time.time()
         self.dqn.to(self.device)
         self.tqn.to(self.device)
