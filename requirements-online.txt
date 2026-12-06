@@ -1,5 +1,0 @@
-chess
-gym==0.17.3
-gym-chess @ git+https://github.com/Yayel4289/gym-chess.git
-lightning
-torchmetrics
