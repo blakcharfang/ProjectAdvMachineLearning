@@ -51,8 +51,9 @@ class AbstractModel(nn.Module, ABC):
         best_action: int
             The action to do according to the model
         """
-        x = torch.from_numpy(current_state)
-        mask = get_legal_mask(env)
+        device = next(self.parameters()).device
+        x = torch.from_numpy(current_state).to(device)
+        mask = get_legal_mask(env).to(device)
         actions = self.predict(x).masked_fill(~mask, -1e9)
         best_action = torch.argmax(actions).item()
         return best_action
