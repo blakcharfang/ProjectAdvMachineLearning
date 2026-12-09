@@ -13,5 +13,5 @@ class ResBlock(nn.Module):
 
     def forward(self, x: torch.Tensor):
         conv = F.relu(self.conv1(x))
-        conv = self.conv2(x)
+        conv = self.conv2(conv)
         return F.relu(conv + x)
