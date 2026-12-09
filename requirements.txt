@@ -17,7 +17,7 @@ frozenlist==1.8.0
 fsspec==2026.9.0
 future==1.0.0
 gym==0.17.3
-gym-chess @ git+https://github.com/Yayel4289/gym-chess.git@a4a36ba988b5408f06d2c26a4f8dfed2501b2022
+gym-chess @ git+https://github.com/Yayel4289/gym-chess.git@0ae7f66a6eff8004c267757964f0e8bc65dc1dcd
 idna==3.20
 ipykernel==7.4.0
 ipython==9.19.1
@@ -28,7 +28,6 @@ Jinja2==3.1.6
 jupyter_client==8.10.0
 jupyter_core==5.9.1
 jupyterlab_widgets==3.0.17
-lightning==2.6.6
 lightning-utilities==0.15.3
 MarkupSafe==3.0.4
 matplotlib-inline==0.2.2
@@ -66,7 +65,6 @@ pyglet==1.5.0
 Pygments==2.21.0
 python-chess==0.31.4
 python-dateutil==4.0.0
-pytorch-lightning==2.6.6
 PyYAML==6.0.4
 pyzmq==27.3.0
 scipy==1.18.1
