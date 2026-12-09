@@ -136,7 +136,7 @@ class DQN_Trainer:
             target_q_values = self.compute_target_q_values(next_states, next_masks)
             y = rewards + self.gamma * target_q_values * (~end_flags)
         q_values = self.dqn(current_states).gather(1, actions[:, None].long()).squeeze(1)
-        loss = F.mse_loss(q_values, y)
+        loss = F.l1_loss(q_values, y)
         self.optimizer.zero_grad()
         loss.backward()
         nn.utils.clip_grad_norm_(self.dqn.parameters(), 10.0)
