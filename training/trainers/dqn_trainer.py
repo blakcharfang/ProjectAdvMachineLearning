@@ -1,5 +1,6 @@
 import copy
 import random
+import sys
 import time
 from typing import List
 import numpy as np
@@ -28,10 +29,10 @@ class DQN_Trainer:
         warmup: int = 1_000, 
         target_sync: int = 50,
         batch_size: int = 64, 
-        gamma: float = 0.9,
-        epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 600),
-        lr: float = 0.0005,
-        max_plies: int = 300    
+        gamma: float = 0.999,
+        epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 800),
+        lr: float = 3e-4,
+        max_plies: int = 150    
     ) -> None:
         """
         DQN_Trainer constructor
@@ -71,6 +72,7 @@ class DQN_Trainer:
         self.gamma = gamma
         self.epsilon_decay = epsilon_decay
         self.max_plies = max_plies
+        print(self.gamma)
 
     @torch.no_grad()
     def select_action(self, current_state: np.ndarray, eps: float, env) -> int:
@@ -132,20 +134,25 @@ class DQN_Trainer:
         current_states, actions, rewards, next_states, end_flags, next_masks = self.experience_buffer.sample(self.batch_size, self.device)
         with torch.no_grad():
             target_q_values = self.compute_target_q_values(next_states, next_masks)
-            y = rewards - self.gamma * target_q_values * (~end_flags)
+            y = rewards + self.gamma * target_q_values * (~end_flags)
         q_values = self.dqn(current_states).gather(1, actions[:, None].long()).squeeze(1)
-        loss = F.smooth_l1_loss(q_values, y)
+        loss = F.mse_loss(q_values, y)
         self.optimizer.zero_grad()
         loss.backward()
         nn.utils.clip_grad_norm_(self.dqn.parameters(), 10.0)
         self.optimizer.step()
         return loss.item()
 
-    def log(self, ep: int, plies: int, losses: List[float], eps: float, t0: float) -> None:
+    def log(self, ep: int, plies: int, losses: List[float], eps: float, t0: float, log_file="logs.txt") -> None:
         """Logger"""
         ml = np.mean(losses) if losses else float("nan")
-        print(f"ep {ep}: {plies} plies, eps {eps:.2f}, loss {ml:.4f}, "
-              f"buffer {len(self.experience_buffer)}, t {time.time() - t0:.0f}s", flush=True)
+        log = (
+            f"ep {ep:<5}: {plies:<3} plies, eps {eps:>6.2f}, loss {ml:.4f}, "
+            f"buffer {len(self.experience_buffer):>5}, t {time.time() - t0:.0f}s"
+        )
+        with open(log_file, 'a') as f:
+            f.write(log + "\n")
+        sys.stdout.write('\r'+log)
 
     def train(self) -> None:
         """Trains the model using self-play"""
