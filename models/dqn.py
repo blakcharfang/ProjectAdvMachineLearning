@@ -7,7 +7,7 @@ from models.utils.res_block import ResBlock
 from models.abstract_model import AbstractModel
 from utils.environment import get_env_action_space, get_env_observation_space_shape
 
-class DQN(nn.Module, AbstractModel):
+class DQN(AbstractModel):
     """
     Deep Q-Network for atomic chess
     """
@@ -15,8 +15,8 @@ class DQN(nn.Module, AbstractModel):
         self,
         input_dim: Tuple[int, int, int] = get_env_observation_space_shape(),
         output_dim: int = get_env_action_space(),
-        n_resblocks: int = 4,
-        hidden_channels: int = 64,
+        n_resblocks: int = 3,
+        hidden_channels: int = 16,
     ) -> None:
         """
         Defines the architecture of the model: 
@@ -25,7 +25,7 @@ class DQN(nn.Module, AbstractModel):
         Parameters
         ----------
         input_dim: Tuple[int, int, int]
-            The input dimension, a chessboard observation space shape (8, 8, 119) by default
+            The input dimension, a chessboard observation space shape (8, 8, 21) by default
         output_dim: int
             The output dimension, a chessboard action space (4672) by default
         n_resblocks: int
@@ -34,7 +34,7 @@ class DQN(nn.Module, AbstractModel):
             The channels used in hidden layers
         """
         super().__init__()
-        self.input_dim = get_env_observation_space_shape() # (8, 8, 119)
+        self.input_dim = get_env_observation_space_shape() # (8, 8, 21)
         self.output_dim = get_env_action_space() # 4672
         in_channels = self.input_dim[2]
         head_channels = hidden_channels // 2
@@ -71,39 +71,5 @@ class DQN(nn.Module, AbstractModel):
         x = self.stem(x)
         x = self.blocks(x)
         x = self.head(x)
-        return x
+        return x       
 
-    def predict(self, x: torch.Tensor):
-        """
-        Gives the best moves' indexes using the model's network.
-
-        Parameters
-        ----------
-        x: torch.Tensor 
-            The input tensor
-
-        Returns
-        -------
-        y: torch.LongTensor 
-            Indexes of the best moves
-        """
-        y = self(x)
-        y = torch.softmax(y)
-        return torch.argmax(y)
-
-    def get_move(self, board: chess.variant.AtomicBoard):
-        """
-        Gives the move to play on a given board using the model.
-
-        Parameters
-        ----------
-        board: chess.variant.AtomicBoard
-            The current state in an atomic chess position format
-
-        Returns 
-        -------
-        move: chess.Move
-            The move to play
-        """
-        pass # TODO
-        

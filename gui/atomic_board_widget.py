@@ -2,6 +2,7 @@ import anywidget, traitlets
 import chess, chess.svg
 import random
 from chess.variant import AtomicBoard
+from models.abstract_model import AbstractModel
 
 class AtomicBoardWidget(anywidget.AnyWidget):
     """
@@ -19,7 +20,7 @@ class AtomicBoardWidget(anywidget.AnyWidget):
     state = traitlets.Dict().tag(sync=True)
     pieces = traitlets.Dict().tag(sync=True)
 
-    def __init__(self, ai: AbstractAI=None, **kwargs):
+    def __init__(self, ai: AbstractModel=None, **kwargs):
         super().__init__(**kwargs)
         self._ai = ai
         self.board = AtomicBoard()
