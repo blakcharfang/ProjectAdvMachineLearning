@@ -15,8 +15,8 @@ class DQN(AbstractModel):
         self,
         input_dim: Tuple[int, int, int] = get_env_observation_space_shape(),
         output_dim: int = get_env_action_space(),
-        n_resblocks: int = 3,
-        hidden_channels: int = 16,
+        n_resblocks: int = 6,
+        hidden_channels: int = 32,
     ) -> None:
         """
         Defines the architecture of the model: 
