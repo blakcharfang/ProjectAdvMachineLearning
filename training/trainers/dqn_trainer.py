@@ -24,15 +24,15 @@ class DQN_Trainer:
         self, 
         dqn: DQN,
         device: torch.device | str,
-        n_episodes: int = 1_000,
-        experience_buffer_capacity: int = 20_000,
-        warmup: int = 1_000, 
-        target_sync: int = 50,
+        n_episodes: int = 20_000, # 20_000
+        experience_buffer_capacity: int = 30_000, # 30_000
+        warmup: int = 5_000, # 2_000
+        target_sync: int = 100, # 100
         batch_size: int = 64, 
         gamma: float = 0.999,
-        epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 800),
-        lr: float = 3e-4,
-        max_plies: int = 150    
+        epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 18_000), # 18_000
+        lr: float = 3e-4, # 3e-3, 5e-3, 1e-2
+        max_plies: int = 150
     ) -> None:
         """
         DQN_Trainer constructor
@@ -134,7 +134,7 @@ class DQN_Trainer:
         current_states, actions, rewards, next_states, end_flags, next_masks = self.experience_buffer.sample(self.batch_size, self.device)
         with torch.no_grad():
             target_q_values = self.compute_target_q_values(next_states, next_masks)
-            y = rewards + self.gamma * target_q_values * (~end_flags)
+            y = rewards - self.gamma * target_q_values * (~end_flags)
         q_values = self.dqn(current_states).gather(1, actions[:, None].long()).squeeze(1)
         loss = F.l1_loss(q_values, y)
         self.optimizer.zero_grad()
