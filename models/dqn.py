@@ -36,8 +36,8 @@ class DQN(AbstractModel):
         super().__init__()
         self.input_dim = get_env_observation_space_shape() # (8, 8, 21)
         self.output_dim = get_env_action_space() # 4672
+        n_planes = self.output_dim//(self.input_dim[0]*self.input_dim[1])
         in_channels = self.input_dim[2]
-        head_channels = hidden_channels // 2
 
         self.stem = nn.Sequential(
             nn.Conv2d(in_channels, hidden_channels, 3, padding=1),
@@ -47,10 +47,9 @@ class DQN(AbstractModel):
             *[ResBlock(hidden_channels) for _ in range(n_resblocks)]
         )
         self.head = nn.Sequential(
-            nn.Conv2d(hidden_channels, head_channels, 1),
+            nn.Conv2d(hidden_channels, hidden_channels, 1),
             nn.ReLU(),
-            nn.Flatten(),
-            nn.Linear(self.input_dim[0] * self.input_dim[1] * head_channels, self.output_dim)
+            nn.Conv2d(hidden_channels, n_planes, 1),
         )
 
     def forward(self, x: torch.Tensor):
@@ -71,5 +70,6 @@ class DQN(AbstractModel):
         x = self.stem(x)
         x = self.blocks(x)
         x = self.head(x)
-        return x       
+        x = x.permute(0, 2, 3, 1)  # (B,8,8,73)
+        return x.flatten(1)  # (B,4672), index = (r*8 + c)*73 + p
 

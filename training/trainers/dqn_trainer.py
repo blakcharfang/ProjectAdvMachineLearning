@@ -24,14 +24,14 @@ class DQN_Trainer:
         dqn: DQN,
         device: torch.device | str,
         optimiser: torch.optim.Optimizer = None,
-        nbr_new_episodes: int = 150, # 20_000
+        nbr_new_episodes: int = 1_000, # 20_000
         nbr_episodes: int = 0,
-        experience_buffer_capacity: int = 30_000, # 30_000
-        warmup: int = 100, # 2_000
+        experience_buffer_capacity: int = 10_000, # 30_000
+        warmup: int = 1_000, # 2_000
         target_sync: int = 50, # 100
         batch_size: int = 64, 
         gamma: float = 0.999,
-        epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 80), # 18_000
+        epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 800), # 18_000
         lr: float = 3e-4, # 3e-3, 5e-3, 1e-2
         max_plies: int = 150
     ) -> None:
