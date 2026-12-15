@@ -1,6 +1,8 @@
 import copy
 import random
+import sys
 import time
+from pickle import UnpicklingError
 from typing import List
 import numpy as np
 import gym
@@ -12,9 +14,7 @@ from chess.variant import AtomicBoard
 
 from models.dqn import DQN
 from training.epsilon_decay.linear_epsilon_decay import LinearEpsilonDecay
-from training.experience_replay.experience_batch import ExperienceBatch
 from training.experience_replay.experience_buffer import ExperienceBuffer
-from training.experience_replay import *
 from utils.environment import ENV_NAME, get_env_action_space, get_legal_actions, get_legal_mask
 
 class DQN_Trainer:
@@ -23,15 +23,17 @@ class DQN_Trainer:
         self, 
         dqn: DQN,
         device: torch.device | str,
-        n_episodes: int = 1_000,
-        experience_buffer_capacity: int = 20_000,
-        warmup: int = 1_000, 
-        target_sync: int = 50,
+        optimiser: torch.optim.Optimizer = None,
+        nbr_new_episodes: int = 150, # 20_000
+        nbr_episodes: int = 0,
+        experience_buffer_capacity: int = 30_000, # 30_000
+        warmup: int = 100, # 2_000
+        target_sync: int = 50, # 100
         batch_size: int = 64, 
-        gamma: float = 0.9,
-        epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 600),
-        lr: float = 0.0005,
-        max_plies: int = 300    
+        gamma: float = 0.999,
+        epsilon_decay: LinearEpsilonDecay = LinearEpsilonDecay(0.9, 0.05, 80), # 18_000
+        lr: float = 3e-4, # 3e-3, 5e-3, 1e-2
+        max_plies: int = 150
     ) -> None:
         """
         DQN_Trainer constructor
@@ -42,7 +44,7 @@ class DQN_Trainer:
             The DQN model to train
         device: torch.device | str
             The computation device
-        n_episodes: int
+        nbr_new_episodes: int
             The number of episodes
         experience_buffer_capacity: int
             The experience buffer capacity
@@ -59,11 +61,12 @@ class DQN_Trainer:
         max_plies: int
             Maximum number of plies (half-moves) that can be played in a game
         """
-        self.dqn = dqn
-        self.tqn = copy.deepcopy(self.dqn).eval() # Target Q-Network
-        self.optimizer = torch.optim.Adam(params=self.dqn.parameters(), lr=lr)
+        self.dqn = dqn.to(device)
+        self.tqn = copy.deepcopy(self.dqn).eval().to(device) # Target Q-Network
+        self.optimizer = torch.optim.Adam(params=self.dqn.parameters(), lr=lr) if optimiser is None else optimiser
         self.device = device
-        self.n_episodes = n_episodes
+        self.nbr_new_episodes = nbr_new_episodes
+        self.nbr_episodes = nbr_episodes + nbr_new_episodes
         self.experience_buffer = ExperienceBuffer(experience_buffer_capacity)
         self.warmup = warmup
         self.target_sync = target_sync
@@ -106,8 +109,8 @@ class DQN_Trainer:
 
         Parameters
         ----------
-        current_states: torch.Tensor
-            The current states
+        next_states: torch.Tensor
+            The next states
         next_masks: torch.BoolTensor
             The legal actions masks for the next state
 
@@ -134,27 +137,31 @@ class DQN_Trainer:
             target_q_values = self.compute_target_q_values(next_states, next_masks)
             y = rewards - self.gamma * target_q_values * (~end_flags)
         q_values = self.dqn(current_states).gather(1, actions[:, None].long()).squeeze(1)
-        loss = F.smooth_l1_loss(q_values, y)
+        loss = F.l1_loss(q_values, y)
         self.optimizer.zero_grad()
         loss.backward()
         nn.utils.clip_grad_norm_(self.dqn.parameters(), 10.0)
         self.optimizer.step()
         return loss.item()
 
-    def log(self, ep: int, plies: int, losses: List[float], eps: float, t0: float) -> None:
+    def log(self, ep: int, plies: int, losses: List[float], eps: float, t0: float, log_file="logs.txt") -> None:
         """Logger"""
         ml = np.mean(losses) if losses else float("nan")
-        print(f"ep {ep}: {plies} plies, eps {eps:.2f}, loss {ml:.4f}, "
-              f"buffer {len(self.experience_buffer)}, t {time.time() - t0:.0f}s", flush=True)
+        log = (
+            f"ep {ep:<5}: {plies:<3} plies, eps {eps:>6.2f}, loss {ml:.4f}, "
+            f"buffer {len(self.experience_buffer):>5}, t {time.time() - t0:.0f}s"
+        )
+        with open(log_file, 'a') as f:
+            f.write(log + "\n")
+        sys.stdout.write('\r'+log)
 
     def train(self) -> None:
         """Trains the model using self-play"""
         env = gym.make(ENV_NAME)
         t0 = time.time()
-        self.dqn.to(self.device)
-        self.tqn.to(self.device)
 
-        for ep in range(1, self.n_episodes + 1):
+
+        for ep in range(1, self.nbr_new_episodes + 1):
             atomic_board = AtomicBoard()
             current_state = env.reset(board=atomic_board)
             losses = []
@@ -196,7 +203,50 @@ class DQN_Trainer:
         Parameters
         ----------
         save_path: str 
-            The path where the model will be saved
+            The path where the model information will be saved
         """
-        torch.save(self.dqn.state_dict(), save_path)
+        checkpoint = {
+            "model" : self.dqn.state_dict(),
+            "nbr_episodes" : self.nbr_episodes,
+            "optimizer" : self.optimizer.state_dict(),
+            "gamma" : self.gamma,
+        }
+        torch.save(checkpoint, save_path)
 
+    @staticmethod
+    def load(device: torch.device | str, load_path: str = "dqn.pth") -> DQN_Trainer | None:
+        """
+        Load a model that has already been trained.
+        Parameters
+        ----------
+        device : torch.device | str
+            The computation device
+        load_path : str
+            The path where the model information has been saved.
+
+        Returns
+        -------
+            trainer : DQN_Trainer
+                The trainer that contains the model.
+        """
+        try:
+            model_infos = torch.load(load_path, map_location=device, weights_only=False)
+        except FileNotFoundError:
+            print("File not found")
+            return None
+
+        if 'model' not in model_infos:
+            print("The file is in the old format of save")
+            dqn = DQN()
+            dqn.load_state_dict(model_infos)
+            return DQN_Trainer(dqn, device)
+
+        dqn = DQN()
+        dqn.load_state_dict(model_infos['model'])
+        trainer = DQN_Trainer(dqn=dqn,
+                           device=device,
+                           nbr_episodes=model_infos['nbr_episodes'],
+                           gamma=model_infos['gamma']
+                           )
+        trainer.optimizer.load_state_dict(model_infos['optimizer'])
+        return trainer
