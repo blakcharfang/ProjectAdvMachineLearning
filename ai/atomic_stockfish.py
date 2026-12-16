@@ -1,12 +1,9 @@
 import chess
-import gym
+import sys
 
 from chess import engine, Move
 from chess.variant import AtomicBoard
-from pytorch_lightning.trainer.connectors.logger_connector import result
-
 from models.abstract_model import AbstractModel
-from utils.environment import ENV_NAME
 
 Path = "resources/fairy-stockfish-largeboard_x86-64"
 
@@ -48,7 +45,7 @@ class AtomicStockFish(AbstractModel):
         self.engine.quit()
 
     @staticmethod
-    def evaluate_model(elos: list[int], model: AbstractModel, nrb_plays: int = 100):
+    def evaluate_model(elos: list[int], model: AbstractModel, nrb_plays: int = 100, log_file: str = "log_perf.txt") ->list[tuple[list[int],list[int]]]:
         """
         Used to evaluates a model's performance against varying elo stockfish
         Parameters
@@ -59,10 +56,12 @@ class AtomicStockFish(AbstractModel):
             The model to test
         nrb_plays: int
             number of plays
+        log_file: str
+            The file's path were the performances are saved
 
         Returns
         -------
-        stats: list
+        stats: list[tuple[list[int],list[int]]]
             A list that contains for each elos The number of draws, wins, defeats depending on the color of the model
             (chess.WHITE, chess.BLACK).
 
@@ -94,5 +93,32 @@ class AtomicStockFish(AbstractModel):
 
             stockfish.end()
             stats.append((result[chess.WHITE], result[chess.BLACK]))
-
+        AtomicStockFish.log(stats, elos, log_file)
         return stats
+
+    @staticmethod
+    def log(stats: list[tuple[list[int],list[int]]], elos:list[int], log_file: str="log_perf.txt")-> None:
+        """
+        Allows to stock the model's performance in a file.txt
+        Parameters
+        ----------
+        stats: list[tuple[list[int],list[int]]]
+            The performances
+        elos: list[int]
+            The elos used to test the model
+        log_file: str
+            The file's path
+
+        Returns
+        -------
+
+        """
+        log = []
+        for i, elo in enumerate(elos):
+            log.append(f"ELO: {elo}" 
+                    f"      White wins: {stats[i][0][1]}      White defeat: {stats[i][0][2]}      White draws: {stats[i][0][0]}"
+                    f"      Black wins: {stats[i][1][1]}      Black defeat: {stats[i][1][2]}      Black draws: {stats[i][1][0]}")
+        text = "\n".join(log)+"\n"
+        with open(log_file, 'a') as f:
+            f.write(text)
+        sys.stdout.write('\r'+text)
